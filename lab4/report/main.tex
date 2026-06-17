@@ -1,0 +1,247 @@
+\documentclass[11pt, a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{inconsolata}
+\usepackage{microtype}
+\usepackage[english]{babel}
+\usepackage[margin=1in, headheight=14pt]{geometry}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\graphicspath{{imgs/}}
+\usepackage{float}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\definecolor{codebackground}{RGB}{250, 250, 250}
+\definecolor{codegray}{RGB}{128, 128, 128}
+\definecolor{eurecomblue}{RGB}{0, 84, 159}
+\definecolor{lightgray}{RGB}{211, 211, 211}
+\usepackage{listings}
+\lstset{
+  backgroundcolor=\color{codebackground},
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  breakatwhitespace=false,
+  captionpos=b,
+  commentstyle=\color{codegray},
+  frame=single,
+  keepspaces=true,
+  keywordstyle=\color{eurecomblue},
+  numbers=none,
+  rulecolor=\color{lightgray},
+  showspaces=false,
+  showstringspaces=false,
+  showtabs=false,
+  tabsize=2,
+  linewidth=\linewidth,
+  xleftmargin=0pt,
+  xrightmargin=0pt,
+  language=Python
+}
+\usepackage{hyperref}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=eurecomblue,
+  citecolor=eurecomblue,
+  urlcolor=eurecomblue,
+  pdftitle={Radio Engineering Lab 4},
+  pdfauthor={Group E}
+}
+\usepackage[most]{tcolorbox}
+\newtcolorbox{labquestion}[1][]{
+  colback=eurecomblue!5!white,
+  colframe=eurecomblue,
+  fonttitle=\bfseries,
+  title=Task #1,
+  arc=0mm,
+  enhanced,
+  attach boxed title to top left={yshift=-2mm, xshift=2mm},
+  boxed title style={colback=eurecomblue},
+  breakable,
+  before skip=1em,
+  after skip=1em
+}
+\usepackage{enumitem}
+\setlist{nosep}
+\setlength{\parskip}{0.6\baselineskip}
+
+\title{
+  \vspace*{\fill}
+  \includegraphics[width=0.5\textwidth]{EURECOM_logo_L.png}
+  \\[1cm]
+  {\Huge \textbf{Radio Engineering}} \\[0.5cm]
+  {\Large \textbf{Lab Session 4: Ray Tracing with Sionna}} \\[0.5cm]
+  \vspace*{\fill}
+}
+
+\author{
+  \textbf{Vignesh Mohan} \\
+  \texttt{\small vignesh.mohan@eurecom.fr}
+  \and
+  \textbf{Mayavan Marimuthu} \\
+  \texttt{\small mayavan.marimuthu@eurecom.fr}
+}
+
+\date{\textit{Group E} \\[0.3cm] \today}
+
+\begin{document}
+
+\maketitle
+\thispagestyle{empty}
+\newpage
+
+% ─────────────────────────────────────────────
+\section{Introduction}
+
+In this lab we use the open-source Sionna Ray Tracer to model radio propagation in the EURECOM scene. Our goal is to set up antenna arrays and compute impulse and frequency responses for various Line-of-Sight and Non-Line-of-Sight positions. We also generate spatial radio maps to observe signal strength across the area. Most importantly we compute the simulated delay spread and compare it against the real-world empirical measurements from Lab 3 to understand the differences between digital twins and reality.
+
+% ─────────────────────────────────────────────
+\section{Scene Initialization \& Antenna Setup}
+
+\begin{labquestion}[1--5]
+Clone the OAI Raytracing Channel Emulator repository (branch \texttt{eurecom\_simulation}), load the EURECOM scene, and define the TX/RX antenna configurations. Place 4 TX antennas and 7 RX antennas (4 LOS, 3 NLOS) across the terrace.
+\end{labquestion}
+
+First we initialize the environment by cloning the OAI Raytracing Channel Emulator repository and checking out the \texttt{eurecom\_simulation} branch which contains the custom EURECOM scene. We load the scene from \texttt{server/scenes/EURECOM/EURECOM.xml} into Sionna and preview the 3D model as shown in Figure~\ref{fig:scene}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{scene.png}
+    \caption{3D preview of the EURECOM scene loaded in Sionna.}
+    \label{fig:scene}
+\end{figure}
+
+Next we define the antennas. The assignment requires a simple, vertically polarized single dipole antenna for both the transmitters and receivers. We use Sionna's \texttt{PlanarArray} and \texttt{dipole} pattern to set this up. Then we position the 4 transmitters corresponding to the RU1 positions from Lab 3, and place 4 LOS receivers on the upper terrace and 3 NLOS receivers on the lower level. Figure~\ref{fig:antennas} visualizes these positions overlaid on the scene.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{antennas.png}
+    \caption{TX and RX antenna placements on the EURECOM terrace. Green represents TX, blue represents LOS RX, and red represents NLOS RX.}
+    \label{fig:antennas}
+\end{figure}
+
+% ─────────────────────────────────────────────
+\section{Channel Responses \& Path Solver}
+
+\begin{labquestion}[6]
+Compute the impulse response (CIR) and frequency response (CFR) for all TX-RX antenna pairs.
+\end{labquestion}
+
+To compute the channel responses we use Sionna's \texttt{PathSolver}. This solver finds the paths connecting each TX to each RX by simulating electromagnetic wave propagation including line-of-sight rays, specular reflections, and diffractions. An important parameter is \texttt{max\_depth}, which controls the maximum number of bounces a ray can make. To determine a suitable value we sweep the depth from 2 to 40 for a Non-Line-of-Sight pair (rx\_nlos3 and tx2) and observe the resulting CIR, as shown in Figure~\ref{fig:depth_sweep}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{cir_nlos_depth_sweep.pdf}
+    \caption{CIR for an NLOS pair across different maximum path depths.}
+    \label{fig:depth_sweep}
+\end{figure}
+
+We can clearly see that increasing the depth allows the solver to find more delayed multipath components. Since the CIR visually has diminishing results around a depth of 10, we select a \texttt{max\_depth} of 10 for our main simulations to ensure we capture all significant energy without making the computation unnecessarily slow.
+
+With the solver configured we generate the CIR and CFR for all 28 antenna pairs. The results are grouped into 7 rows for the receivers and 4 columns for the transmitters in Figures~\ref{fig:cir_grid} and \ref{fig:cfr_grid}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{cir_all_pair.pdf}
+    \caption{Channel Impulse Response (CIR) for all TX-RX pairs.}
+    \label{fig:cir_grid}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{cfr_all_pair.pdf}
+    \caption{Channel Frequency Response (CFR) for all TX-RX pairs.}
+    \label{fig:cfr_grid}
+\end{figure}
+
+Looking at the CIR grid, a clear pattern emerges between the upper 4 rows (LOS) and the lower 3 rows (NLOS). For the LOS receivers the channel is overwhelmingly dominated by a single strong spike arriving at very short delays, corresponding to the direct path. The NLOS pairs lack this direct path and instead show a cluster of multiple weaker peaks arriving at slightly larger delays due to reflections. This richer multipath translates directly into the CFR grid where we see that the LOS frequency responses are relatively flat across the bandwidth, while the NLOS responses exhibit deep frequency-selective fading notches caused by destructive interference between the various reflected paths.
+
+% ─────────────────────────────────────────────
+\section{Solver Parameter Sweep}
+
+\begin{labquestion}[7]
+Play with different solver parameters by enabling diffraction and scattering. Observe the differences.
+\end{labquestion}
+
+To understand how different propagation mechanisms affect the channel we run a parameter sweep on an NLOS pair, starting with only specular reflections, then adding edge diffraction, and finally enabling diffuse scattering. Figure~\ref{fig:param_sweep} plots the resulting CIR for these three configurations.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{param_sweep.pdf}
+    \caption{CIR comparison with different propagation mechanisms enabled.}
+    \label{fig:param_sweep}
+\end{figure}
+
+Looking at the plot we see that enabling diffraction introduces new path components. Edge diffraction allows radio waves to bend around the sharp corners of buildings, which is especially critical for NLOS receivers where the direct path is completely blocked. This results in additional arriving paths that were "hidden" in the purely specular simulation.
+
+However, when we test the diffuse scattering configuration independently, the CIR looks identical to the purely specular baseline case rather than the diffraction case. This might seem surprising at first but a quick inspection of the \texttt{EURECOM.xml} scene file reveals that all materials in the 3D model (concrete, metal, etc.) have their \texttt{scattering\_coefficient} set exactly to 0. Since this digital twin assumes perfectly smooth surfaces, no diffuse scattering occurs, rendering the solver parameter ineffective in this specific environment.
+
+% ─────────────────────────────────────────────
+\section{Spatial Radio Maps}
+
+\begin{labquestion}[8]
+Compute a radio map of received signal strength for the terrace area.
+\end{labquestion}
+
+To visualize the overall coverage provided by the transmitters we use Sionna's \texttt{RadioMapSolver} to compute the received signal strength over a spatial grid. We calculate horizontal maps at two different elevations corresponding to our receiver heights: $z = 1.2$\,m (the upper terrace where the LOS receivers are located) and $z = -4.5$\,m (the lower level where the NLOS receivers sit).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{radiomap_two_elevations.pdf}
+    \caption{Horizontal radio maps showing signal strength at LOS elevation (left) and NLOS elevation (right).}
+    \label{fig:radiomaps}
+\end{figure}
+
+The map at $z = 1.2$\,m shows strong uninterrupted coverage across the upper terrace since the antennas have clear line-of-sight to the transmitters. In contrast the map at $z = -4.5$\,m reveals weaker signal levels over the lower area because the building structure blocks the direct paths.
+
+To better understand this transition we compute a vertical cross-section along the $y$-axis cutting through the building edge.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{radiomap_xsection.pdf}
+    \caption{Vertical cross-section of the radio map illustrating signal penetration and blockage.}
+    \label{fig:radiomap_xsection}
+\end{figure}
+
+Figure~\ref{fig:radiomap_xsection} illustrates the propagation physics. We can see the strong signal propagating freely through the air above the terrace, but as the wave meets the solid geometry of the building the power drops sharply. The signal dips through the building materials experiencing severe attenuation, which explains the low received power and lack of a direct path at the NLOS receiver positions situated near the ground on the lower level.
+
+% ─────────────────────────────────────────────
+\section{Delay Spread \& Lab 3 Comparison}
+
+\begin{labquestion}[9]
+Interpret the results and compare with measurements from Lab 3.
+\end{labquestion}
+
+To compare our simulation against reality we compute the RMS delay spread ($\tau_{rms}$) for all 28 antenna pairs. The calculation is identical to what we used in Lab 3:
+
+\begin{lstlisting}
+def delay_spread(a_path, tau_path):
+    power = np.abs(a_path) ** 2
+    mask  = np.isfinite(tau_path) & (power > 0)
+    if not mask.any():
+        return np.nan, np.nan
+    p, t  = power[mask], tau_path[mask]
+    P_tot    = p.sum()
+    tau_mu   = np.dot(p, t) / P_tot
+    tau_rms  = np.sqrt(np.dot(p, (t - tau_mu) ** 2) / P_tot)
+    Bc       = 1.0 / (5.0 * tau_rms) if tau_rms > 0 else np.inf
+    return tau_rms / 1e-9, Bc / 1e3   # ns, kHz
+\end{lstlisting}
+
+We summarize these results in a heatmap and compare the simulated group averages against the empirical Lab 3 measurements in Figure~\ref{fig:delay_spread}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{delay_spread_comparison.pdf}
+    \caption{Simulated RMS delay spread per TX/RX pair (left) and comparison with Lab 3 measurements (right).}
+    \label{fig:delay_spread}
+\end{figure}
+
+The bar chart reveals a massive discrepancy between our simulated values and the empirical measurements. For the LOS scenario the simulated delay spread is 20.5\,ns compared to the measured 79.05\,ns. The gap is even more severe for the NLOS scenario, where the simulation predicts 58.2\,ns but the real-world measurement was a staggering 290.19\,ns.
+
+We of course don't know for sure but we believe this discrepancy is caused by several fundamental differences between a ray-traced digital twin and reality. First, the EURECOM 3D scene completely lacks "clutter" like trees, cars, lampposts, and irregular building facades, all of which act as secondary scatterers in real life to create a long tail of delayed multipath components. Second, as we discovered during the parameter sweep, the scene materials have a scattering coefficient of zero, meaning we are missing the diffuse scattering that occurs off rough surfaces like real concrete and brick. Finally, real channel sounders have an inherent measurement noise floor. Because the $\tau_{rms}$ formula weights power by the square of the delay ($\tau^2$), even tiny bits of noise at large delays can mathematically inflate the empirical delay spread.
+
+This illustrates that while ray tracing is an incredibly powerful tool for understanding general propagation trends, simplified scenes will almost always provide an optimistic, lower-bound estimate of the true channel delay spread.
+
+\end{document}

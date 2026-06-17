@@ -1,0 +1,35 @@
+emulation:
+  scene: "scenes/EURECOM/EURECOM.xml"
+  frequency: 2000000000
+  dl_bandwidth: 40000000
+  ul_bandwidth: 40000000
+  dl_sampling_rate: 61440000
+  ul_sampling_rate: 61440000
+rest_api:
+  name: channel_emulator
+  scene_name: "eurecom-new"
+  host: 0.0.0.0
+  port: 5000
+scenario:
+scenario:
+  rus:
+     - position: [-6.0, 19.0, 1.7]
+       num_tx: 8
+       num_rx: 8
+       look_at: [45, 50, 1.5]
+       antenna_offsets:
+         - [0.0, 0.0, 0.0]
+         - [-5.9, 6.8, 0.0]
+         - [-17.7, 20.4, 0.0]
+         - [-23.6, 27.2, 0.0]
+         - [-17.7, 50.9, 10.8]
+         - [-13.9, 54.1, 10.8]
+         - [-10.1, 57.4, 10.8]
+         - [-6.3, 60.7, 10.8]
+  ues:
+    - position: [0, 0, 0]
+      num_rx: 1
+      num_tx: 1
+    - position: [45, 60, 1.5]
+      num_rx: 1
+      num_tx: 1
