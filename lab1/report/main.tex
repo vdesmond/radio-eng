@@ -1,0 +1,316 @@
+\documentclass[11pt, a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{inconsolata}
+\usepackage{microtype}
+\usepackage[english]{babel}
+\usepackage[margin=1in, headheight=14pt]{geometry}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\graphicspath{{imgs/}}
+\usepackage{float}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\definecolor{codebackground}{RGB}{250, 250, 250}
+\definecolor{codegray}{RGB}{128, 128, 128}
+\definecolor{eurecomblue}{RGB}{0, 84, 159}
+\definecolor{lightgray}{RGB}{211, 211, 211}
+\usepackage{listings}
+\usetikzlibrary{positioning, calc, arrows.meta}
+\lstset{
+    backgroundcolor=\color{codebackground},
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    breakatwhitespace=false,
+    captionpos=b,
+    commentstyle=\color{codegray},
+    frame=single,
+    keepspaces=true,
+    keywordstyle=\color{eurecomblue},
+    numbers=none,
+    rulecolor=\color{lightgray},
+    showspaces=false,
+    showstringspaces=false,
+    showtabs=false,
+    tabsize=2,
+    linewidth=\linewidth,
+    xleftmargin=0pt,
+    xrightmargin=0pt,
+    language=Matlab
+}
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=eurecomblue,
+    citecolor=eurecomblue,
+    urlcolor=eurecomblue,
+    pdftitle={Radio Engineering Assignment 1},
+    pdfauthor={Group E}
+}
+\usepackage[most]{tcolorbox}
+\newtcolorbox{labquestion}[1][]{
+    colback=eurecomblue!5!white,
+    colframe=eurecomblue,
+    fonttitle=\bfseries,
+    title=Task #1,
+    arc=0mm,
+    enhanced,
+    attach boxed title to top left={yshift=-2mm, xshift=2mm},
+    boxed title style={colback=eurecomblue},
+    breakable,
+    before skip=1em,
+    after skip=1em
+}
+\usepackage{enumitem}
+\setlist{nosep}
+\setlength{\parskip}{0.6\baselineskip}
+
+\title{
+    \vspace*{\fill}
+    \includegraphics[width=0.5\textwidth]{EURECOM_logo_L.png}
+    \\[1cm]
+    {\Huge \textbf{Radio Engineering}} \\[0.5cm]
+    {\Large \textbf{Assignment 1: WiFi Path Loss Measurements on the Sea}} \\[0.5cm]
+    \vspace*{\fill}
+}
+
+\author{
+    \textbf{Vignesh Mohan} \\
+    \texttt{\small vignesh.mohan@eurecom.fr}
+    \and
+    \textbf{Mayavan Marimuthu} \\
+    \texttt{\small mayavan.marimuthu@eurecom.fr}
+}
+
+\date{\textit{Group E} \\[0.3cm] \today}
+
+
+\begin{document}
+
+\maketitle
+\thispagestyle{empty}
+\newpage
+
+% ─────────────────────────────────────────────
+\section{Introduction}
+
+In 2012, EURECOM carried out an interesting measurement campaign to study wireless broadband communications between boats on the sea! Due to the wide availability, reasonable prices, and high peak throughput, the IEEE 802.11n standard was selected.
+
+The hardware used was the Javelin system from Witelcom, operating as either a master (access point) or slave (user terminal). Two antenna configurations were tested: the directional panel antenna (JL-55-23, 23\,dBi) and the omni-directional antenna (ANT4958Q12VH, 12\,dBi) from Foshan Lanbowan Communications. The access point (JL-55-23) was mounted on land at approximately 25\,m above sea level, and the omni-directional antenna was mounted on the boat at about 3\,m above sea level. A carrier frequency of 5.6\,GHz, a bandwidth of 40\,MHz, and a maximum transmit power of 23\,dBm were used. RSSI was recorded for both horizontal and vertical polarizations as a function of distance.
+
+In this report, we compute the receiver noise figure constraint, plot the measured RSSI for both polarizations, compare the data against the two-path propagation model, and estimate the maximum cell range for the lowest and highest MCS.
+
+% ─────────────────────────────────────────────
+\section{Tasks}
+
+% ── Task 1 ────────────────────────────────────
+\begin{labquestion}[1]
+Maximum allowed receiver noise figure at room temperature ($T = 300$\,K).
+\end{labquestion}
+
+Following the lecture, the noise figure characterises how much noise a receiver adds beyond the thermal floor: the noise power spectral density of any noisy component can be written as $N_s = kF_sT_0$, where $F_s$ is the noise factor and $NF = 10\log_{10}(F_s)$ is its dB equivalent.
+For reliable demodulation, the received signal must exceed the total noise at the receiver input by at least the required $\text{SNR}_{\min}$.
+In the dB domain the total noise is the thermal floor plus the receiver noise figure, so we can express the minimum detectable signal as:
+\[
+S_{\min} = N_{\text{floor}} + NF + \text{SNR}_{\min}
+\]
+Solving for $NF$:
+\[
+NF = S_{\min} - N_{\text{floor}} - \text{SNR}_{\min}
+\]
+
+The thermal noise floor at $T = 300$\,K with bandwidth $B = 40$\,MHz is:
+\[
+N_{\text{floor}} = 10\log_{10}(kTB) = 10\log_{10}(1.38\times10^{-23} \cdot 300 \cdot 40\times10^{6}) + 30
+\approx -97.8\;\text{dBm}
+\]
+
+From the JLG-55-23 datasheet, MCS\,0 (15\,Mbps) has a specified receiver sensitivity of $S_{\min} = -97$\,dBm. The problem states that at the lowest MCS a minimum SNR of 0\,dB is sufficient, giving:
+\[
+NF = -97 - (-97.8) - 0 \approx \boxed{0.8\;\text{dB}}
+\]
+
+This is an extremely tight constraint, meaning the receiver can add virtually no noise beyond the thermal floor. From what we researched, real receivers have noise figures of 5--10\,dB.
+
+% ── Task 2 ────────────────────────────────────
+\begin{labquestion}[2]
+Plot the measurement data (RSSI vs.\ distance) for both polarizations.
+\end{labquestion}
+
+The following Matlab code loads the measurement data and plots RSSI against distance for both polarizations.
+
+\begin{lstlisting}
+load('rssi_distance_omni_boat.mat');
+
+figure;
+plot(d1, rssi1, 'LineWidth', 1);
+hold on;
+plot(d2, rssi2, 'LineWidth', 1);
+xlabel('Distance (km)');
+ylabel('RSSI (dBm)');
+title('RSSI vs Distance');
+legend('Horizontal polarization', 'Vertical polarization');
+grid on;
+
+\end{lstlisting}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{task1_rssi_vs_distance.pdf}
+    \caption{RSSI vs.\ distance for horizontal and vertical polarizations.}
+    \label{fig:task2}
+\end{figure}
+
+The measurement setup is inherently asymmetric: the land-based JL-55-23 panel antenna provides fixed linear (V\,\&\,H) polarization, while the omni-directional antenna on the boat is subject to the boat's motion. As the boat rocks on the sea, its antenna tilts relative to the fixed land antenna, causing a time-varying polarization mismatch. This results in one polarization suffering more instantaneous loss than the other. The omni antenna also has slightly different gain patterns for V and H polarization (visible in the radiation pattern diagrams of the datasheet), further contributing to the observed offset.
+
+% ── Task 3 ────────────────────────────────────
+\begin{labquestion}[3]
+Implement the two-path model (without the large-distance approximation, Eq.\,4.55) and plot it on top of the measurement data.
+\end{labquestion}
+
+The received power is computed as:
+\[
+P_{Rx}(d) = |E_{\text{tot}}(d)|^2 \cdot A_e, \qquad A_e = \frac{G_{Rx}\,\lambda^2}{4\pi}
+\]
+where
+\[
+|E_{\text{tot}}(d)| = E(1\text{m})\,\frac{1}{d}\,\sqrt{(1-\cos\Delta\varphi)^2 + \sin^2\!\Delta\varphi}
+\]
+and
+\[
+\Delta\varphi = \frac{2\pi f_c}{c_0} \cdot \frac{2\,h_{TX}\,h_{RX}}{d}
+\]
+
+\begin{lstlisting}
+function PRx = two_path_model(d, PTx, GTx, GRx, hTx, hRx, fc)
+% two-path model without the large distance approximation
+%
+% inputs:
+%   d    - distance (m)
+%   PTx  - transmit power (W)
+%   GTx  - transmit antenna gain (linear)
+%   GRx  - receive antenna gain (linear)
+%   hTx  - transmit antenna height above sea level (m)
+%   hRx  - receive antenna height above sea level (m)
+%   fc   - carrier frequency (Hz)
+%
+% output:
+%   PRx  - received power (W)
+
+c0 = 3e8;
+lambda = c0 / fc;
+delta_phi = 2*pi*fc/c0 * (2*hTx*hRx ./ d);
+
+E1m_sq = PTx * GTx / (4*pi);
+Etot_sq = E1m_sq ./ d.^2 .* ((1 - cos(delta_phi)).^2 + sin(delta_phi).^2);
+
+Ae = GRx * lambda^2 / (4*pi);
+PRx = Etot_sq * Ae;
+
+end
+\end{lstlisting}
+
+\begin{lstlisting}
+fc  = 5.6e9;
+PTx = 10^(23/10) * 1e-3;   % 23 dBm (to W)
+GTx = 10^(23/10);          % javelin antenna: 23 dBi
+GRx = 10^(12/10);          % omni antenna: 12 dBi
+hTx = 25;                  % access point on land: 25m
+hRx = 3;                   % slave on boat: 3m
+
+d_min = min(min(d1), min(d2)) * 1000;
+d_max = max(max(d1), max(d2)) * 1000;
+d_m = linspace(d_min, d_max, 5000);
+PRx = two_path_model(d_m, PTx, GTx, GRx, hTx, hRx, fc);
+PRx_dBm = 10*log10(PRx / 1e-3); % (for dBm)
+
+plot(d_m/1000, PRx_dBm, 'LineWidth', 1.5);
+legend('Horizontal polarization', 'Vertical polarization', 'Two-path model');
+\end{lstlisting}
+
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{task2_rssi_two_path_model.pdf}
+    \caption{Measurement data with the two-path model overlaid.}
+    \label{fig:task3}
+\end{figure}
+
+The model captures the general trend but does not fit perfectly. It is an overestimate/upper bound. The most visible discrepancy is the deep null around 2.8\,km: the model predicts significant destructive interference, whereas in reality the sea surface is rough, scattering the reflected ray and reducing its amplitude so the null is much shallower. The model also sits roughly 10\,dB too high overall, reflecting unmodelled losses which we think may include:
+\begin{itemize}
+    \item antenna misalignment due to boat motion
+    \item imperfect ground reflection (the two-path model assumes a perfectly smooth, conducting sea surface)
+    \item polarization mismatch
+    \item cable/connector losses and atmospheric effects over the sea.
+\end{itemize}
+
+For reference, the breakpoint distance is $d_{\text{break}} = 4h_{TX}h_{RX}/\lambda \approx 5.6$\,km; beyond this distance the path loss transitions from a $d^{-2}$ to a $d^{-4}$ regime, which is visible in the plot as the model curve steepens past $\sim$6\,km.
+
+% ── Task 4 ────────────────────────────────────
+\begin{labquestion}[4]
+Maximum range of one cell for the lowest and highest MCS, using the large-distance path loss approximation (Eq.\,4.59) with a fading margin $M = 10$\,dB.
+\end{labquestion}
+
+For large distances, Eq.\,4.59 gives:
+\[
+P_{Rx}(d) \approx P_{Tx}\,G_{Tx}\,G_{Rx}\left(\frac{h_{TX}\,h_{RX}}{d^2}\right)^2
+\]
+Solving for $d$:
+\[
+d_{\max} = \left(\frac{P_{Tx}\,G_{Tx}\,G_{Rx}\,(h_{TX}\,h_{RX})^2}{P_{Rx,\min}}\right)^{1/4}
+\]
+where $P_{Rx,\min}$ is the sensitivity threshold plus the fading margin, both converted to Watts:
+\[
+P_{Rx,\min}[\text{W}] = 10^{(S_{\min}[\text{dBm}] + M[\text{dB}])/10} \times 10^{-3}
+\]
+
+\begin{lstlisting}
+function d_max = max_range(PTx, GTx, GRx, hTx, hRx, sensitivity_dBm, M_dB)
+% max range using large-distance approximation
+%
+% inputs:
+%   sensitivity_dBm - receiver sensitivity (dBm)
+%   M_dB            - fading margin (dB)
+%
+% output:
+%   d_max           - maximum range (m)
+
+PRx_min = 10^((sensitivity_dBm + M_dB) / 10) * 1e-3;  % (in W)
+d_max = (PTx * GTx * GRx * (hTx * hRx)^2 / PRx_min)^0.25;
+end
+
+\end{lstlisting}
+
+\begin{lstlisting}
+M   = 10;
+
+% from the javelin datasheet
+sens_MCS0  = -97;  % MCS0 (15 Mbps)
+sens_MCS15 = -74;  % MCS15 (300 Mbps);
+
+d_MCS0 = max_range(PTx, GTx, GRx, hTx, hRx, sens_MCS0, M);
+d_MCS15 = max_range(PTx, GTx, GRx, hTx, hRx, sens_MCS15, M);
+
+fprintf('Maximum range for MCS0: %.4f km\n', d_MCS0 / 1000);
+fprintf('Maximum range for MCS15: %.4f km\n', d_MCS15 / 1000);
+\end{lstlisting}
+
+\begin{table}[H]
+    \centering
+    \caption{Maximum range per MCS with $M = 10$\,dB fading margin.}
+    \begin{tabular}{llll}
+        \toprule
+        MCS & Data Rate & Sensitivity & Max Range \\
+        \midrule
+        MCS 0  & 15\,Mbps  & $-97$\,dBm & 36.52\,km \\
+        MCS 15 & 300\,Mbps & $-74$\,dBm &  9.72\,km \\
+        \bottomrule
+    \end{tabular}
+    \label{tab:range}
+\end{table}
+
+We can see how these results illustrate the fundamental range-rate tradeoff in wireless systems: lower MCS indices require less SNR and therefore achieve larger coverage ranges, at the cost of reduced data throughput. MCS\,0 extends nearly four times further than MCS\,15, reflecting the 23\,dB difference in their sensitivity thresholds and the fourth-power dependence of range on received power in the two-ray model.
+
+\end{document}
