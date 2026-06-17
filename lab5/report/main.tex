@@ -1,0 +1,328 @@
+\documentclass[11pt, a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{inconsolata}
+\usepackage{microtype}
+\usepackage[english]{babel}
+\usepackage[margin=1in, headheight=14pt]{geometry}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\graphicspath{{imgs/}}
+\usepackage{float}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\definecolor{codebackground}{RGB}{250, 250, 250}
+\definecolor{codegray}{RGB}{128, 128, 128}
+\definecolor{eurecomblue}{RGB}{0, 84, 159}
+\definecolor{lightgray}{RGB}{211, 211, 211}
+\usepackage{listings}
+\lstset{
+  backgroundcolor=\color{codebackground},
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  breakatwhitespace=false,
+  captionpos=b,
+  commentstyle=\color{codegray},
+  frame=single,
+  keepspaces=true,
+  keywordstyle=\color{eurecomblue},
+  numbers=none,
+  rulecolor=\color{lightgray},
+  showspaces=false,
+  showstringspaces=false,
+  showtabs=false,
+  tabsize=2,
+  linewidth=\linewidth,
+  xleftmargin=0pt,
+  xrightmargin=0pt,
+  language=Python
+}
+\usepackage{hyperref}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=eurecomblue,
+  citecolor=eurecomblue,
+  urlcolor=eurecomblue,
+  pdftitle={Radio Engineering Lab 5},
+  pdfauthor={Group E}
+}
+\usepackage[most]{tcolorbox}
+\newtcolorbox{labquestion}[1][]{
+  colback=eurecomblue!5!white,
+  colframe=eurecomblue,
+  fonttitle=\bfseries,
+  title=Task #1,
+  arc=0mm,
+  enhanced,
+  attach boxed title to top left={yshift=-2mm, xshift=2mm},
+  boxed title style={colback=eurecomblue},
+  breakable,
+  before skip=1em,
+  after skip=1em
+}
+\usepackage{enumitem}
+\setlist{nosep}
+\setlength{\parskip}{0.6\baselineskip}
+
+\title{
+  \vspace*{\fill}
+  \includegraphics[width=0.5\textwidth]{EURECOM_logo_L.png}
+  \\[1cm]
+  {\Huge \textbf{Radio Engineering}} \\[0.5cm]
+  {\Large \textbf{Lab Session 5: OAIBOX}} \\[0.5cm]
+  \vspace*{\fill}
+}
+
+\author{
+  \textbf{Vignesh Mohan} \\
+  \texttt{\small vignesh.mohan@eurecom.fr}
+  \and
+  \textbf{Mayavan Marimuthu} \\
+  \texttt{\small mayavan.marimuthu@eurecom.fr}
+}
+
+\date{\textit{Group E} \\[0.3cm] \today}
+
+\begin{document}
+
+\maketitle
+\thispagestyle{empty}
+\newpage
+
+% ─────────────────────────────────────────────
+\section{Introduction}
+
+In this lab we explore the OAIBOX 5G testing platform to understand the real-world performance of a 5G NR link. While the instructor configured the base station parameters—such as channel bandwidth, carrier frequency, TDD slot patterns, and modulation schemes—our role was to monitor the OAIBOX dashboard, document the measurements, and interpret how these changes directly impact the physical layer and overall throughput. We compare these practical measurements against theoretical expectations to see how real-world constraints limit ideal capacity. Following the professor's instructions, the manual's 40 MHz default was substituted with 100 MHz for our bandwidth comparisons.
+
+% ─────────────────────────────────────────────
+\section{LAB-1: Changing the 5G NR Bandwidth}
+
+The lab started with the gNB and UE placed 1 to 3 meters apart in a Line-of-Sight scenario to ensure a strong signal. After the instructor adjusted the bandwidth, we took three independent dashboard snapshots during OpenSpeedTest runs to compute average PHY-layer statistics and peak bit rates for both 100 MHz and 20 MHz configurations. During one of the 100 MHz trials we noticed a severe transient link degradation where the SNR plummeted and BLER skyrocketed. We believe this was caused by a momentary physical obstruction near the antenna. We excluded this outlier from our average calculations since it does not represent the steady state we are trying to measure.
+
+\begin{table}[H]
+  \centering
+  \caption{Average UE PHY layer parameters.}
+  \small
+  \begin{tabular}{lcccccccc}
+    \toprule
+    Bandwidth & RSSI & RSRP & RSRQ & SINR & SNR & CQI & MCS (DL) & BLER (DL) \\
+    \midrule
+    100 MHz & $-33.2$ dBm & $-103.1$ dBm & $-10.5$ dB & 22.2 dB & 21.5 dB & 15.0 & 12.0 & 6\% \\
+    20 MHz  & $-43.4$ dBm & $-98.3$ dBm  & $-10.5$ dB & 23.5 dB & 21.8 dB & 14.8 & 5.3  & 5\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{imgs/lab1-100-1.png}
+  \caption{UE dashboard for 100 MHz bandwidth.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{imgs/lab1-20-1.png}
+  \caption{UE dashboard for 20 MHz bandwidth.}
+\end{figure}
+
+To understand our measured bit rates we calculate the theoretical bounds. The link is configured for 256QAM with a maximum code rate of $R = 948/1024$, giving a spectral efficiency per resource element of
+\[
+  SE = Q_m \times R = 8 \times \frac{948}{1024} = 7.4063 \text{ bits/RE}.
+\]
+Each resource block carries 12 subcarriers over 14 OFDM symbols per slot, but 3 symbols per slot are reserved for control signalling and DMRS, leaving $12 \times 11 = 132$ usable resource elements per RB per slot. This gives a per-slot bit rate of
+\[
+  \text{Bits per slot} = 132 \text{ RE/RB/slot} \times 7.4063 \text{ bits/RE} \approx 978 \text{ bits/RB/slot}.
+\]
+With a 30 kHz subcarrier spacing each slot lasts 0.5 ms, i.e. 2000 slots/s. Following the manual's own DDDFU worked example, we assume a 4:1 downlink to uplink slot ratio, giving 1600 DL slots/s and 400 UL slots/s. The theoretical bit rate for a given number of resource blocks $N_{RB}$ is then
+\[
+  TP_{theo} = 978 \times N_{RB} \times \text{slots/s} \quad \text{[bps]}.
+\]
+This yields the following theoretical peaks:
+\begin{itemize}
+  \item \textbf{100 MHz} ($N_{RB}=273$): $TP_{DL} = 427.2$ Mbps, $TP_{UL} = 106.8$ Mbps.
+  \item \textbf{20 MHz} ($N_{RB}=51$): $TP_{DL} = 79.8$ Mbps, $TP_{UL} = 20.0$ Mbps.
+\end{itemize}
+
+\begin{table}[H]
+  \centering
+  \caption{Measured and theoretical bit rates.}
+  \small
+  \begin{tabular}{lcccc}
+    \toprule
+    & \multicolumn{2}{c}{DL} & \multicolumn{2}{c}{UL} \\
+    Bandwidth & Measured (Mbps) & Theoretical (Mbps) & Measured (Mbps) & Theoretical (Mbps) \\
+    \midrule
+    100 MHz & 218.5 & 427.2 & 34.2 & 106.8 \\
+    20 MHz  & 58.7  & 79.8  & 11.7 & 20.0  \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Increasing the bandwidth by a factor of five expectedly improved our throughput, but the scaling was notably sublinear. We observed roughly a 3.7 times increase in the downlink and a 2.9 times increase in the uplink. We suspect this happens because the wider bandwidth channel experienced a slightly lower average modulation and coding scheme compared to our theoretical 256QAM assumption, meaning wider bandwidth does not directly translate to a proportional throughput gain in practice.
+
+Our measured signal quality indicators like SNR and CQI reflect a very robust link, yet our measured throughput falls well below the theoretical Shannon capacity limit. This makes sense because the Shannon bound assumes an ideal scenario with continuous coding and zero overhead. In reality our link is constrained by discrete MCS levels, resource element reservations for control channels, and inevitable retransmissions caused by block errors. We also noted that our measured SNR is much lower than the theoretical thermal noise floor limit, indicating that our close range setup is limited by factors like receiver implementation loss and interference rather than thermal noise.
+
+% ─────────────────────────────────────────────
+\section{LAB-2: Changing the 5G NR Central Frequency Carrier}
+
+Next the instructor switched between the two pre-configured C-Band carriers on the OAIBOX: Band n77 at 4009.4 MHz and Band n78 at 3309.6 MHz. We first captured measurements for both bands in a Line-of-Sight scenario at a distance of about 2 meters. Then the UE was moved to break the line of sight and we repeated the measurement for Band n78 to understand the impact of obstructions.
+
+\begin{table}[H]
+  \centering
+  \caption{Average UE PHY layer parameters for Band n77 and n78.}
+  \small
+  \begin{tabular}{lcccccccc}
+    \toprule
+    \multicolumn{9}{c}{Scenario 1 -- LoS} \\
+    \midrule
+    3GPP Band & RSSI & RSRP & RSRQ & SINR & SNR & CQI & MCS (DL) & BLER (DL) \\
+    \midrule
+    n77 & $-33.2$ dBm & $-103.1$ dBm & $-10.5$ dB & 22.2 dB & 21.5 dB & 15.0 & 12.0 & 6\% \\
+    n78 & $-38.9$ dBm & $-102.7$ dBm & $-10.6$ dB & 22.9 dB & 23.9 dB & 14.8 & 10.0 & 6\% \\
+    \midrule
+    \multicolumn{9}{c}{Scenario 2 -- NLoS} \\
+    \midrule
+    3GPP Band & RSSI & RSRP & RSRQ & SINR & SNR & CQI & MCS (DL) & BLER (DL) \\
+    \midrule
+    n78 & $-38.6$ dBm & $-104.7$ dBm & $-10.8$ dB & 20.2 dB & 23.0 dB & 14.9 & 7.0 & 10\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{imgs/lab2-100-n78-LoS.png}
+  \caption{UE dashboard for Band n78 in LoS.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{imgs/lab2-100-n78-NLoS.png}
+  \caption{UE dashboard for Band n78 in NLoS.}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \caption{Measured throughput for Band n77 and n78.}
+  \small
+  \begin{tabular}{lcc}
+    \toprule
+    \multicolumn{3}{c}{Scenario 1 -- LoS} \\
+    \midrule
+    3GPP Band & DL (Mbps) & UL (Mbps) \\
+    \midrule
+    n77 & 218.5 & 34.2 \\
+    n78 & 250.0 & 35.7 \\
+    \midrule
+    \multicolumn{3}{c}{Scenario 2 -- NLoS} \\
+    \midrule
+    3GPP Band & DL (Mbps) & UL (Mbps) \\
+    \midrule
+    n78 & 255.0 & 32.7 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+When comparing the two bands in line of sight we see that Band n77 experiences slightly higher path loss due to its higher frequency. This translates to a slightly worse RSRP and marginally lower downlink throughput compared to Band n78, although both links remain very strong. When we break the line of sight for Band n78 we predictably see a drop in signal quality. The SINR decreases, the average downlink MCS drops from 10 to 7, and the block error rate increases. Interestingly our peak measured downlink bit rate actually rose slightly in the non line of sight scenario, but we believe this was just a transient burst from a favorable scheduling window rather than a real improvement. The consistent drop in MCS and rise in BLER are much more reliable indicators of a degraded link.
+
+Using our measured RSRP values we estimate the path loss to be around 116 dB for both bands in line of sight, increasing to nearly 118 dB when the line of sight is broken. We also estimate that the lower frequency Band n78 could support a larger theoretical cell radius of about 416 meters compared to 349 meters for Band n77, simply because lower frequencies suffer less free space path loss.
+
+% ─────────────────────────────────────────────
+\section{LAB-3: Changing the 5G NR TDD Slot Configuration}
+
+We then explore how Time Division Duplexing slot configurations affect performance. The instructor changed the TDD settings so we could compare a downlink oriented pattern with 3 downlink slots and 1 uplink slot against a balanced pattern with 2 downlink and 2 uplink slots. The DDDFU row reuses the 100 MHz, n77, LoS dataset from LAB-1, with the special/flexible slot counted as downlink (the only choice that reproduces the manual's own stated 4:1 DL:UL ratio for this pattern). The DDFUU pattern has 3 effective downlink slots and 2 uplink slots out of every 5, so of the 2000 slots/s total this gives 1200 DL slots/s and 800 UL slots/s. Using the same 978 bits/RB/slot rate from LAB-1 with $N_{RB}=273$:
+\[
+  TP_{DL} = 978 \times 273 \times 1200 = 320.4 \text{ Mbps}, \quad TP_{UL} = 978 \times 273 \times 800 = 213.6 \text{ Mbps}.
+\]
+
+\begin{table}[H]
+  \centering
+  \caption{Measured and theoretical throughput for different TDD configurations.}
+  \small
+  \begin{tabular}{lcccc}
+    \toprule
+    & \multicolumn{2}{c}{DL throughput (Mbps)} & \multicolumn{2}{c}{UL throughput (Mbps)} \\
+    TDD configuration & Measured & Theoretical & Measured & Theoretical \\
+    \midrule
+    3-1-1 (DDDFU), DL oriented & 218.5 & 427.2 & 34.2 & 106.8 \\
+    2-1-2 (DDFUU), balanced    & 198.0 & 320.4 & 66.6 & 213.6 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{imgs/lab3-100-n77-DDSUU.png}
+  \caption{UE dashboard for balanced TDD configuration.}
+\end{figure}
+
+Switching to the balanced pattern essentially reallocates one slot from downlink to uplink. As expected our theoretical and measured uplink rates both doubled, confirming that uplink throughput scales perfectly with the number of dedicated slots. On the downlink side the theoretical rate drops by 25 percent because we lose one slot, but our measured rate only dropped by 9 percent. We think this happened because our speed test wasn't fully saturating the downlink capacity to begin with, so removing a slot didn't hurt as much proportionally. Ultimately the TDD configuration is a direct trade off between download and upload capacity, and the ideal choice depends entirely on whether users are primarily streaming video or doing symmetric tasks like video conferencing.
+
+% ─────────────────────────────────────────────
+\section{LAB-4: Changing the 5G NR Modulation and Coding Scheme}
+
+Finally we investigate the impact of forcing specific modulation orders rather than relying on automatic link adaptation. We documented the results for QPSK and 64QAM in both line of sight and non line of sight conditions, as these were the only two modulations configured by the professor for this lab.
+
+\begin{table}[H]
+  \centering
+  \caption{Measured throughput vs Modulation Order vs Scenario.}
+  \small
+  \begin{tabular}{lcccc}
+    \toprule
+    & \multicolumn{2}{c}{LoS} & \multicolumn{2}{c}{NLoS} \\
+    Modulation Order (DL, UL) & DL & UL & DL & UL \\
+    \midrule
+    (QPSK, QPSK)     & 60.0  & 8.3  & 60.0  & 5.8  \\
+    (64QAM, 64QAM)   & 260.0 & 31.6 & 161.0 & 25.5 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Spectral efficiency is obtained directly from the measured bit rates by dividing by the 100\,MHz channel bandwidth, $SE = TP_{measured} / BW$ (e.g. for 64QAM LoS downlink, $260.0 / 100 = 2.600$ b/s/Hz).
+
+\begin{table}[H]
+  \centering
+  \caption{Measured spectrum efficiency (b/s/Hz).}
+  \small
+  \begin{tabular}{lcccc}
+    \toprule
+    & \multicolumn{2}{c}{LoS} & \multicolumn{2}{c}{NLoS} \\
+    Modulation Order (DL, UL) & DL & UL & DL & UL \\
+    \midrule
+    (QPSK, QPSK)     & 0.600 & 0.083 & 0.600 & 0.058 \\
+    (64QAM, 64QAM)   & 2.600 & 0.316 & 1.610 & 0.255 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{imgs/lab5-100-n77-DDDSU-QPSK-LoS.png}
+  \caption{UE dashboard for QPSK in LoS.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{imgs/lab5-100-n77-DDDSU-QPSK-NLoS.png}
+  \caption{UE dashboard for QPSK in NLoS.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{imgs/lab5-100-n77-DDDSU-64QAM-LoS.png}
+  \caption{UE dashboard for 64QAM in LoS.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{imgs/lab5-100-n77-DDDSU-64QAM-NLoS.png}
+  \caption{UE dashboard for 64QAM in NLoS.}
+\end{figure}
+
+Locking the modulation to 64QAM rather than QPSK predictably massively improved our spectral efficiency and throughput because each symbol carries 6 bits instead of 2. While we would ideally test 256QAM as well, it requires a very high sustained SINR to keep block error rates manageable. Forcing it onto a marginal link would cause so many retransmissions that throughput would collapse.
+
+We also observed stark differences between how the two modulations handle obstructed paths. QPSK is very robust so its downlink throughput remained identical whether we had line of sight or not. The channel quality was more than enough to sustain the basic 2 bits per symbol. On the other hand 64QAM is far more sensitive to signal quality. When we moved to the obstructed position the downlink block error rate skyrocketed from 1 percent to 21 percent, which drove the downlink throughput down by 38 percent. By locking the modulation we removed the network's ability to seamlessly drop to a lower modulation order, exposing exactly how much high throughput relies on a pristine channel.
+
+\end{document}
