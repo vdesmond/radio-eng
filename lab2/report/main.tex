@@ -1,0 +1,399 @@
+\documentclass[11pt, a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{inconsolata}
+\usepackage{microtype}
+\usepackage[english]{babel}
+\usepackage[margin=1in, headheight=14pt]{geometry}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\graphicspath{{../imgs/}}
+\usepackage{float}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\definecolor{codebackground}{RGB}{250, 250, 250}
+\definecolor{codegray}{RGB}{128, 128, 128}
+\definecolor{eurecomblue}{RGB}{0, 84, 159}
+\definecolor{lightgray}{RGB}{211, 211, 211}
+\usepackage{listings}
+\lstset{
+    backgroundcolor=\color{codebackground},
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    breakatwhitespace=false,
+    captionpos=b,
+    commentstyle=\color{codegray},
+    frame=single,
+    keepspaces=true,
+    keywordstyle=\color{eurecomblue},
+    numbers=none,
+    rulecolor=\color{lightgray},
+    showspaces=false,
+    showstringspaces=false,
+    showtabs=false,
+    tabsize=2,
+    linewidth=\linewidth,
+    xleftmargin=0pt,
+    xrightmargin=0pt,
+    language=Matlab
+}
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=eurecomblue,
+    citecolor=eurecomblue,
+    urlcolor=eurecomblue,
+    pdftitle={Radio Engineering Assignment 2},
+    pdfauthor={Group E}
+}
+\usepackage[most]{tcolorbox}
+\newtcolorbox{labquestion}[1][]{
+    colback=eurecomblue!5!white,
+    colframe=eurecomblue,
+    fonttitle=\bfseries,
+    title=Task #1,
+    arc=0mm,
+    enhanced,
+    attach boxed title to top left={yshift=-2mm, xshift=2mm},
+    boxed title style={colback=eurecomblue},
+    breakable,
+    before skip=1em,
+    after skip=1em
+}
+\usepackage{enumitem}
+\setlist{nosep}
+\setlength{\parskip}{0.6\baselineskip}
+
+\title{
+    \vspace*{\fill}
+    \includegraphics[width=0.5\textwidth]{EURECOM_logo_L.png}
+    \\[1cm]
+    {\Huge \textbf{Radio Engineering}} \\[0.5cm]
+    {\Large \textbf{Assignment 2: Propagation Planning with Infovista Planet}} \\[0.5cm]
+    \vspace*{\fill}
+}
+
+\author{
+    \textbf{Vignesh Mohan} \\
+    \texttt{\small vignesh.mohan@eurecom.fr}
+    \and
+    \textbf{Mayavan Marimuthu} \\
+    \texttt{\small mayavan.marimuthu@eurecom.fr}
+}
+
+\date{\textit{Group E} \\[0.3cm] \today}
+
+
+\begin{document}
+
+\maketitle
+\thispagestyle{empty}
+\newpage
+
+% ─────────────────────────────────────────────
+\section{Introduction}
+
+In this lab we use Infovista Planet~7, an RF network planning tool, to model and analyse 5G-NR deployments in the Jiading district of Shanghai --- a suburban area for which clutter and height maps are available. We look at four things: the effect of base-station densification on coverage and capacity, the throughput--range trade-off when locking the network to a single MCS, automated antenna parameter optimisation, and manual tuning of height and tilt.
+
+% ─────────────────────────────────────────────
+\section{Tasks}
+
+% ── Section 1 ─────────────────────────────────
+\subsection{Base Station Densification: Capacity and Coverage}
+
+\begin{labquestion}[1]
+Compare SS-RSRP in the two densification scenarios (6\,gNBs vs.\ 36\,gNBs). What can you say? How would you reduce the Out-of-Range area?
+\end{labquestion}
+
+We compare a sparse deployment of 6\,gNBs against a dense deployment of 36\,gNBs over the same planning area. Figures~\ref{fig:d1_rsrp_pdfcdf}--\ref{fig:d2_mcs_thresh} collect the SS-RSRP, PDSCH throughput, and best-available-modulation statistics for both scenarios.
+
+% ── densification_1 ────────────────────────────
+\subsubsection*{Scenario A --- 6\,gNBs (sparse)}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{densification_1/ssrsrp_pdfcdf.png}
+    \caption{Scenario A: SS-RSRP --- PDF and CDF (6\,gNBs).}
+    \label{fig:d1_rsrp_pdfcdf}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{densification_1/ssrsrp_threshold.png}
+    \caption{Scenario A: SS-RSRP --- Area per signal level range (6\,gNBs).}
+    \label{fig:d1_rsrp_thresh}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{densification_1/pdsch_avgdatarate_pdfcdf.png}
+    \caption{Scenario A: PDSCH Average Data Rate --- PDF and CDF (6\,gNBs).}
+    \label{fig:d1_pdsch_pdfcdf}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{densification_1/pdsch_avgdatarate_threshold.png}
+    \caption{Scenario A: PDSCH Average Data Rate --- Area per throughput range (6\,gNBs).}
+    \label{fig:d1_pdsch_thresh}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{densification_1/pdsch_bestavailablemodulation_threshold.png}
+    \caption{Scenario A: PDSCH Best Available Modulation --- Area per MCS (6\,gNBs).}
+    \label{fig:d1_mcs_thresh}
+\end{figure}
+
+% ── densification_2 ────────────────────────────
+\subsubsection*{Scenario B --- 36\,gNBs (dense)}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{densification_2/ssrsrp_pdfcdf.png}
+    \caption{Scenario B: SS-RSRP --- PDF and CDF (36\,gNBs).}
+    \label{fig:d2_rsrp_pdfcdf}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{densification_2/ssrsrp_threshold.png}
+    \caption{Scenario B: SS-RSRP --- Area per signal level range (36\,gNBs).}
+    \label{fig:d2_rsrp_thresh}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{densification_2/pdsch_avgdatarate_pdfcdf.png}
+    \caption{Scenario B: PDSCH Average Data Rate --- PDF and CDF (36\,gNBs).}
+    \label{fig:d2_pdsch_pdfcdf}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{densification_2/pdsch_avgdatarate_threshold.png}
+    \caption{Scenario B: PDSCH Average Data Rate --- Area per throughput range (36\,gNBs).}
+    \label{fig:d2_pdsch_thresh}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{densification_2/pdsch_bestavailablemodulation_threshold.png}
+    \caption{Scenario B: PDSCH Best Available Modulation --- Area per MCS (36\,gNBs).}
+    \label{fig:d2_mcs_thresh}
+\end{figure}
+
+% ── Discussion ──────────────────────────────────
+\subsubsection*{Discussion}
+
+The effect of going from 6 to 36\,gNBs is clearly visible in the SS-RSRP distributions: the median jumps from about $-112.6$\,dBm to $-85.1$\,dBm, a $\sim$27\,dB improvement. With 6\,gNBs most of the area is stuck in the $-125$ to $-105$\,dBm bin; with 36\,gNBs the dominant bins shift to $-95$ to $-80$\,dBm and above. This makes intuitive sense: $6\times$ more stations reduces inter-site distance, so most UEs are simply closer to a gNB.
+
+We can also see this in the throughput distribution. With 6\,gNBs the largest bin is 40--100\,Mbps; with 36\,gNBs this flips and 100--200\,Mbps takes over. Higher received power means higher sustainable MCS, which means higher throughput. We see this in the best available modulation plots with MCS:34 coverage roughly doubling from $\sim$5 to $\sim$9\,km$^2$.
+
+To reduce Out-of-Range area (locations where SS-RSRP falls below the minimum decodable threshold), the most direct approach is simply adding more base stations, as demonstrated here. Other options we can think of include deploying small cells or relays at specific coverage holes, optimising antenna tilt and height to steer energy toward uncovered areas, or increasing transmit power within regulatory limits.
+
+% ── Section 2 ─────────────────────────────────
+\subsection{Modulation Coding Schemes Test}
+
+\begin{labquestion}[2]
+Compare the Average Data Rate vs.\ Area for MCS\_0, MCS\_17, and MCS\_34. What can you conclude?
+\end{labquestion}
+
+Here the entire network is locked to a single MCS at a time (both PDSCH and PUSCH). We run three cases: MCS\_0 (QPSK, lowest order), MCS\_17 (intermediate), and MCS\_34 (256-QAM, highest order).
+
+\subsubsection*{Downlink (PDSCH)}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{mcs_test/PDSCH_MCS0.png}
+    \caption{PDSCH Average Data Rate vs.\ Area --- MCS\_0.}
+    \label{fig:pdsch_mcs0}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{mcs_test/PDSCH_MCS17.png}
+    \caption{PDSCH Average Data Rate vs.\ Area --- MCS\_17.}
+    \label{fig:pdsch_mcs17}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{mcs_test/PDSCH_MCS34.png}
+    \caption{PDSCH Average Data Rate vs.\ Area --- MCS\_34.}
+    \label{fig:pdsch_mcs34}
+\end{figure}
+
+\subsubsection*{Uplink (PUSCH)}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{mcs_test/PUSCH_MCS0.png}
+    \caption{PUSCH Average Data Rate vs.\ Area --- MCS\_0.}
+    \label{fig:pusch_mcs0}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{mcs_test/PUSCH_MCS17.png}
+    \caption{PUSCH Average Data Rate vs.\ Area --- MCS\_17.}
+    \label{fig:pusch_mcs17}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{mcs_test/PUSCH_MCS34.png}
+    \caption{PUSCH Average Data Rate vs.\ Area --- MCS\_34.}
+    \label{fig:pusch_mcs34}
+\end{figure}
+
+\subsubsection*{Spatial coverage maps}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.32\textwidth]{mcs_test/pdsch_mcs0_site.png}
+    \hfill
+    \includegraphics[width=0.32\textwidth]{mcs_test/pdsch_mcs17_site.png}
+    \hfill
+    \includegraphics[width=0.32\textwidth]{mcs_test/pdsch_mcs34_site.png}
+    \caption{PDSCH coverage maps for MCS\_0 (left), MCS\_17 (centre), and MCS\_34 (right). Warmer colours indicate higher throughput; black is 0--5\,Mbps.}
+    \label{fig:pdsch_sites}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.32\textwidth]{mcs_test/pusch_mcs0_site.png}
+    \hfill
+    \includegraphics[width=0.32\textwidth]{mcs_test/pusch_mcs17_site.png}
+    \hfill
+    \includegraphics[width=0.32\textwidth]{mcs_test/pusch_mcs34_site.png}
+    \caption{PUSCH coverage maps for MCS\_0 (left), MCS\_17 (centre), and MCS\_34 (right).}
+    \label{fig:pusch_sites}
+\end{figure}
+
+\subsubsection*{Discussion}
+
+The three cases show the coverage--throughput trade-off. With MCS\_0, the entire $\sim$29\,km$^2$ planning area is served in both DL and UL, but everything sits in the 0--5\,Mbps bin. We can see that the spatial maps are uniformly dark. Maximum coverage with minimum throughput.
+
+MCS\_17 is a reasonable sweet spot. In the downlink, most of the area lands in the 20--40 and 40--100\,Mbps bins, and the coverage maps turn yellow/green. The uplink is more spread out because UE transmit power is much lower than the gNB's, so a larger fraction of the area falls into lower-rate bins even at the same MCS.
+
+MCS\_34 pushes rates up to 100--200\,Mbps near each gNB, but the high SNR requirement of 256-QAM means only the immediate vicinity of each site benefits. The DL map shows bright orange/red lobes around each site that fade to yellow then black. The UL is slightly more extreme. We see most of the area collapses back to 0--5\,Mbps and we believe it's because UEs simply cannot maintain the required SNR at any real distance.
+
+What we can takeaway from this is that locking a network to a single MCS is never optimal. MCS\_0 wastes capacity and MCS\_34 abandons the cell edge. Real deployments almost always use adaptive MCS selection to get high rates close to the BS while falling back gracefully at range.
+
+% ── Section 3 ─────────────────────────────────
+\subsection{Antenna Parameters Optimization}
+
+\begin{labquestion}[3]
+Compare the average UL and DL data rates before and after running Planet's optimization. What parameters changed and what effect did they have?
+\end{labquestion}
+
+We use Planet~7's built-in optimiser to tune the antenna parameters of a single three-sector gNB, then compare the coverage and capacity analysis before and after.
+
+\subsubsection*{Downlink (PDSCH)}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{antenna_parameter_optim/pdsch-default-pdf.png}
+    \caption{PDSCH Average Data Rate PDF/CDF --- default configuration.}
+    \label{fig:pdsch_pdf_default}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{antenna_parameter_optim/pdsch-optim-pdf.png}
+    \caption{PDSCH Average Data Rate PDF/CDF --- optimised configuration.}
+    \label{fig:pdsch_pdf_optim}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.48\textwidth]{antenna_parameter_optim/pdsch_avgdate_defaultsite.png}
+    \hfill
+    \includegraphics[width=0.48\textwidth]{antenna_parameter_optim/pdsch_avgdate_optimsite.png}
+    \caption{PDSCH Average Data Rate spatial map --- default (left) vs.\ optimised (right).}
+    \label{fig:pdsch_site_optim}
+\end{figure}
+
+\subsubsection*{Uplink (PUSCH)}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{antenna_parameter_optim/pusch-default-pdf.png}
+    \caption{PUSCH Average Data Rate PDF/CDF --- default configuration.}
+    \label{fig:pusch_pdf_default}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{antenna_parameter_optim/pusch-optim-pdf.png}
+    \caption{PUSCH Average Data Rate PDF/CDF --- optimised configuration.}
+    \label{fig:pusch_pdf_optim}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.48\textwidth]{antenna_parameter_optim/pusch_avgdate_defaultsite.png}
+    \hfill
+    \includegraphics[width=0.48\textwidth]{antenna_parameter_optim/pusch_avgdate_optimsite.png}
+    \caption{PUSCH Average Data Rate spatial map --- default (left) vs.\ optimised (right).}
+    \label{fig:pusch_site_optim}
+\end{figure}
+
+\subsubsection*{Optimisation report}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{antenna_parameter_optim/display-config-changes.png}
+    \caption{Configuration changes applied by the optimiser to each sector of Site\_1.}
+    \label{fig:config_changes}
+\end{figure}
+
+\subsubsection*{Discussion}
+
+The optimiser changed two things (Figure~\ref{fig:config_changes}): it reoriented the three sector azimuths to 30\textdegree, 120\textdegree, and 240\textdegree{} (spreading them evenly), and reduced transmit power from 45 to 40\,dBm on all sectors. Tilt was left unchanged.
+
+The effect is big as we can see in the spatial maps. Before optimisation, the default sector azimuths concentrate most of the energy in one direction, with the DL map showing a single strong orange lobe with the rest of the area in yellow/cyan, and the UL map being even more lopsided. After optimisation, three distinct lobes fan out and fill nearly the entire planning area. The DL map goes almost entirely orange and the UL improves substantially too, though with more residual blue/black probably due to the lower UE transmit power.
+
+The DL PDF broadens from roughly 82--132\,Mbps to 54--132\,Mbps. The newly covered cell-edge pixels pull the distribution toward lower rates, but the total served area increases significantly. The power reduction seems counterintuitive a bit, but we think it is due to the fact that, with properly oriented sectors less energy is wasted in overlapping directions, so the 5\,dB cut avoids inter-sector interference without hurting coverage.
+
+% ── Section 4 ─────────────────────────────────
+\subsection{Antenna Parameters Play}
+
+\begin{labquestion}[4]
+What is the impact of antenna height (25\,m, 15\,m, 3\,m) on the coverage footprint? What is the effect of increasing the electrical tilt to 9° at 3\,m height?
+\end{labquestion}
+
+We place a single-sector gNB on the map and run SS-RSRP coverage simulations for different heights and tilts. In the maps, warm colours (red, orange) indicate strong signal and cold colours (blue, cyan) indicate weak signal.
+
+\subsubsection*{Effect of antenna height}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.32\textwidth]{antenna_parameter_play/25m_height.png}
+    \hfill
+    \includegraphics[width=0.32\textwidth]{antenna_parameter_play/15m_height.png}
+    \hfill
+    \includegraphics[width=0.32\textwidth]{antenna_parameter_play/3m_height.png}
+    \caption{SS-RSRP coverage for antenna heights of 25\,m (left), 15\,m (centre), and 3\,m (right) at 0\textdegree{} electrical tilt.}
+    \label{fig:height_comparison}
+\end{figure}
+
+At 25\,m the antenna clears the suburban clutter and we can see a clear directional lobe with strong coverage over most of the area. At 15\,m the picture is similar but the footprint starts to shrink as taller things begin to obstruct the beam. At 3\,m the antenna is pretty much at street level where the directional lobe largely vanishes, replaced by a smaller, irregular coverage patch concentrated near the site. A higher antenna has better LoS probability, which directly reduces path loss and extends range.
+
+\subsubsection*{Effect of electrical tilt}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.45\textwidth]{antenna_parameter_play/3m_0tilt.png}
+    \hfill
+    \includegraphics[width=0.45\textwidth]{antenna_parameter_play/3m_9degtilt.png}
+    \caption{SS-RSRP coverage at 3\,m height with 0\textdegree{} electrical tilt (left) and 9\textdegree{} (right).}
+    \label{fig:tilt_comparison}
+\end{figure}
+
+At 3\,m height the difference between 0\textdegree{} and 9\textdegree{} downtilt is very subtle and the two maps look nearly identical. We believe this is because at street level the antenna is already so clutter-constrained that tilting the beam down has little additional effect. At a higher mounting point, downtilt would have a much more visible impact. It steers energy toward the ground closer to the BS, trading range for stronger near-field coverage and reduced interference into neighbouring cells.
+
+\end{document}
