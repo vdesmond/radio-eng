@@ -1,0 +1,275 @@
+\documentclass[11pt, a4paper]{article}
+\usepackage{graphicx}
+\graphicspath{{imgs/}}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{inconsolata}
+\usepackage{microtype}
+\usepackage[english]{babel}
+\usepackage[margin=1in, headheight=14pt]{geometry}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\definecolor{codebackground}{RGB}{250, 250, 250}
+\definecolor{codegray}{RGB}{128, 128, 128}
+\definecolor{eurecomblue}{RGB}{0, 84, 159}
+\definecolor{lightgray}{RGB}{211, 211, 211}
+\usepackage{listings}
+\lstset{
+  backgroundcolor=\color{codebackground},
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  breakatwhitespace=false,
+  captionpos=b,
+  commentstyle=\color{codegray},
+  frame=single,
+  keepspaces=true,
+  keywordstyle=\color{eurecomblue},
+  numbers=none,
+  rulecolor=\color{lightgray},
+  showspaces=false,
+  showstringspaces=false,
+  showtabs=false,
+  tabsize=2,
+  linewidth=\linewidth,
+  xleftmargin=0pt,
+  xrightmargin=0pt,
+  language=Python
+}
+\usepackage{hyperref}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=eurecomblue,
+  citecolor=eurecomblue,
+  urlcolor=eurecomblue,
+  pdftitle={Radio Engineering Lab 3},
+  pdfauthor={Group E}
+}
+\usepackage[most]{tcolorbox}
+\newtcolorbox{labquestion}[1][]{
+  colback=eurecomblue!5!white,
+  colframe=eurecomblue,
+  fonttitle=\bfseries,
+  title=Task #1,
+  arc=0mm,
+  enhanced,
+  attach boxed title to top left={yshift=-2mm, xshift=2mm},
+  boxed title style={colback=eurecomblue},
+  breakable,
+  before skip=1em,
+  after skip=1em
+}
+\usepackage{enumitem}
+\setlist{nosep}
+\setlength{\parskip}{0.6\baselineskip}
+
+\title{
+  \vspace*{\fill}
+  \includegraphics[width=0.5\textwidth]{EURECOM_logo_L.png}
+  \\[1cm]
+  {\Huge \textbf{Radio Engineering}} \\[0.5cm]
+  {\Large \textbf{Lab Session 3: Statistical Channel Characterization}} \\[0.5cm]
+  \vspace*{\fill}
+}
+
+\author{
+  \textbf{Vignesh Mohan} \\
+  \texttt{\small vignesh.mohan@eurecom.fr}
+  \and
+  \textbf{Mayavan Marimuthu} \\
+  \texttt{\small mayavan.marimuthu@eurecom.fr}
+}
+
+\date{\textit{Group E} \\[0.3cm] \today}
+
+\begin{document}
+
+\maketitle
+\thispagestyle{empty}
+\newpage
+
+% ─────────────────────────────────────────────
+\section{Introduction}
+
+In this lab we analyse the statistical behaviour of narrowband and wideband fading channels using two real-world datasets collected at EURECOM. The first is an LTE measurement of the received power of the Physical Broadcast Channel (PBCH), sampled every 10\,ms, which we use to study large-scale and small-scale fading statistics. The second is a set of 5G\,NR uplink Sounding Reference Signal (SRS) channel impulse responses measured on the Firecell GEO-5G testbed, covering both Line-of-Sight (LOS) and Non-Line-of-Sight (NLOS) scenarios, which we use to characterise the wideband delay structure of the channel.
+
+% ─────────────────────────────────────────────
+\section{Narrowband Channel Measurements}
+
+\begin{labquestion}[1]
+  Use a moving average filter over 100 samples to extract the large-scale fading from the power measurements. Subtract the large-scale fading from the measurements to get the small-scale fading. Plot the measurements as well as the two extracted fading processes vs time in the same figure.
+\end{labquestion}
+
+We apply a centred 100-sample moving average to the dBm values to get the large-scale fading estimate. The small-scale component is then just the residual:
+\begin{equation}
+  s(t) = r(t) - \hat{L}(t) \quad [\text{dB}].
+\end{equation}
+
+The following Python code does this extraction and plots the result.
+
+\begin{lstlisting}
+r = np.loadtxt('rx_power_dBm.csv', delimiter=',')
+t = np.arange(len(r)) / 100  # 10 ms spacing -> 100 Sa/s
+
+# large-scale: centred moving average
+L = ndimage.uniform_filter1d(r, 100, mode='nearest')
+s = r - L  # small-scale residual (dB)
+\end{lstlisting}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{nb_time.pdf}
+  \caption{Received power $r(t)$, large-scale fading estimate $\hat{L}(t)$, and small-scale residual $s(t)$ over the full 100\,s measurement.}
+  \label{fig:nb_time}
+\end{figure}
+
+The top panel of Figure~\ref{fig:nb_time} shows the raw signal varying between roughly $-85$ and $-55$\,dBm. The large-scale estimate follows the slow drift clearly while smoothing out the rapid fluctuations. The small-scale residual in the bottom panel oscillates around 0\,dB with a range of about $\pm 12$\,dB, and its variance looks roughly constant across the whole recording, which is what we'd expect for a stationary fading process.
+
+% ─────────────────────────────────────────────
+
+\begin{labquestion}[2]
+  Plot a histogram of the large-scale fading (on a log scale). Compute the mean and the variance and overlay the histogram with the pdf of a lognormal distribution of those parameters. Discuss the result.
+\end{labquestion}
+
+Since the measurements are already in dBm, the large-scale values are on a logarithmic scale. A lognormal distribution in linear power is equivalent to a Gaussian (normal) distribution in dB, so we overlay the histogram with $\mathcal{N}(\mu, \sigma^2)$ fitted directly to the dBm values.
+
+The fitted parameters are:
+\[
+  \mu = -70.52\,\text{dBm}, \qquad \sigma^2 = 11.12\,\text{dB}^2 \quad (\sigma = 3.33\,\text{dB}).
+\]
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.78\textwidth]{nb_largescale_hist.pdf}
+  \caption{Histogram of the large-scale fading $\hat{L}(t)$ with the fitted lognormal (Gaussian in dB) PDF overlaid.}
+  \label{fig:nb_largescale}
+\end{figure}
+
+The Gaussian fits well in the bulk of the distribution but the histogram shows a slightly heavier left tail, meaning there are more deep-fade events than the lognormal model predicts. This isn't too surprising though as the lognormal model is an approximation and real environments can produce occasional severe blockage events that it doesn't capture. Overall though, the fit is reasonable and the lognormal shadowing assumption holds up well.
+
+% ─────────────────────────────────────────────
+
+\begin{labquestion}[3]
+  Plot a histogram of the small-scale fading and overlay the histogram with the pdf of a Rayleigh, a Ricean, and a Nakagami distribution. Discuss the results.
+\end{labquestion}
+
+Since the small-scale residual is a power ratio in dB, we convert it to a linear amplitude envelope ($a = 10^{s/20}$, so $a=1$ is the mean level) and then fit the three distributions using \texttt{scipy.stats}.
+
+\begin{lstlisting}
+a = 10 ** (s / 20)  # dB -> linear amplitude
+
+ray_p = stats.rayleigh.fit(a, floc=0)
+ric_p = stats.rice.fit(a, floc=0)
+nak_p = stats.nakagami.fit(a, floc=0)
+\end{lstlisting}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.78\textwidth]{nb_smallscale_hist.pdf}
+  \caption{Histogram of the small-scale fading amplitude with fitted Rayleigh, Rice, and Nakagami PDFs.}
+  \label{fig:nb_smallscale}
+\end{figure}
+
+The Rayleigh fit is visibly the worst: its peak is too low and it spreads too much probability into the tails. Rayleigh assumes no direct path component (K-factor = 0), which is clearly too pessimistic here. The Rice and Nakagami fits are much closer, with both tracking the peak and the right tail well.
+
+The fitted Rice K-factor is $K = 2.07$ and the Nakagami shape parameter is $m = 1.75$. Both $K > 0$ and $m > 1$ mean less severe fading than Rayleigh, which makes sense for a partial LOS scenario since the PBCH measurements were taken around the EURECOM campus where the UE sometimes had a clear view of the base station. Between the two, Nakagami fits the left side of the histogram a bit better.
+
+% ─────────────────────────────────────────────
+\section{Wideband Channel Measurements}
+
+\begin{labquestion}[4]
+  Choose at least one dataset for LOS and one for NLOS. For each one calculate and plot the power delay profile for each antenna individually making sure you label the axes correctly.
+\end{labquestion}
+
+We selected \texttt{srsT\_los1} (1571 measurements) for the LOS case and \texttt{srsT\_nlos0} (2227 measurements) for the NLOS case. Both datasets have $N_\text{rx} = 4$ antennas and were recorded with $N_\text{FFT} = 4096$ and cyclic prefix length $N_\text{CP} = 288$ at a sampling rate of $f_s = 122.88$\,MHz.
+
+Following the dataset readme, we undo the FFT shift applied by the T~tracer tool, circularly shift by $N_\text{CP}/8 = 36$ samples to align the zero-delay bin, and truncate to the first $N_\text{CP} = 288$ taps. The PDP for each antenna is then the time-averaged power across all measurements:
+\[
+  P(\tau_k) = \frac{1}{N_\text{meas}} \sum_{n=1}^{N_\text{meas}} \left| h(\tau_k, n) \right|^2, \quad k = 0, \ldots, N_\text{CP}-1.
+\]
+Each PDP is normalised to its own peak before plotting. The following code handles the loading, CIR extraction, and PDP computation.
+
+\begin{lstlisting}
+raw = np.fromfile(fname, dtype=np.int16)
+iq  = raw[::2] + 1j * raw[1::2]
+h   = iq.reshape(NFFT, N_RX, -1, order='F')
+
+# undo FFT-shift, align CP, truncate
+h = np.fft.ifftshift(h, axes=0)
+h = np.roll(h, NCP // 8, axis=0)
+h = h[:NCP]  # (NCP, N_RX, N_meas)
+
+# power delay profile: time-averaged power
+pdp = np.mean(np.abs(h) ** 2, axis=2)
+\end{lstlisting}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{wb_pdp_los.pdf}
+  \caption{Normalised power delay profile for each antenna --- LOS dataset (\texttt{los1}).}
+  \label{fig:pdp_los}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{wb_pdp_nlos.pdf}
+  \caption{Normalised power delay profile for each antenna --- NLOS dataset (\texttt{nlos0}).}
+  \label{fig:pdp_nlos}
+\end{figure}
+
+In the LOS case (Figure~\ref{fig:pdp_los}) all four antennas show a single sharp dominant peak at around $\tau \approx 0.4\,\mu$s followed by a fast exponential decay, with the energy essentially gone by $1\,\mu$s. This is pretty typical of a LOS channel where one dominant path carries most of the power. The small precursor energy before the peak is (probably) just noise floor artefacts.
+
+In the NLOS case (Figure~\ref{fig:pdp_nlos}) the picture is clearly different. Multiple peaks are visible within the first $0.5\,\mu$s across all antennas, and the PDP decays much more slowly, which makes sense since energy is spread over a wider range of delays due to reflections off the surrounding buildings. We can also see that antennas 3 and 4 have a raised noise floor that persists across the entire delay window, probably because those antenna positions have worse isolation in the NLOS setup.
+
+% ─────────────────────────────────────────────
+
+\begin{labquestion}[5]
+  For each dataset compute the total power, the average mean delay, the average rms delay spread, and the coherence bandwidth. Explain how you calculated each value and discuss the results.
+\end{labquestion}
+
+For each antenna $i$ we compute the following quantities from its PDP $P_i(\tau_k)$ with $\tau_k = k/f_s$:
+
+\begin{align}
+  P_\text{tot}^{(i)}   &= \sum_k P_i(\tau_k), \\[4pt]
+  \bar{\tau}^{(i)}      &= \frac{\sum_k \tau_k \, P_i(\tau_k)}{\sum_k P_i(\tau_k)}, \\[4pt]
+  \sigma_\tau^{(i)}     &= \sqrt{\frac{\sum_k (\tau_k - \bar{\tau}^{(i)})^2 \, P_i(\tau_k)}{\sum_k P_i(\tau_k)}}, \\[4pt]
+  B_c^{(i)}             &\approx \frac{1}{5\,\sigma_\tau^{(i)}}.
+\end{align}
+
+The coherence bandwidth formula $B_c \approx 1/(5\sigma_\tau)$ corresponds to the 50\% correlation definition. The values reported below are averaged across all four antennas.
+
+\begin{lstlisting}
+tau = np.arange(NCP) / FS
+P_tot    = p.sum()
+tau_mean = np.dot(tau, p) / P_tot
+tau_rms  = np.sqrt(np.dot((tau - tau_mean)**2, p) / P_tot)
+Bc       = 1 / (5 * tau_rms)
+\end{lstlisting}
+
+\begin{table}[H]
+  \centering
+  \caption{Average channel statistics across 4 antennas for LOS and NLOS datasets.}
+  \label{tab:wideband_stats}
+  \begin{tabular}{lrrrr}
+    \toprule
+    Dataset & $P_\text{tot}$ [a.u.] & $\bar{\tau}$ [ns] & $\sigma_\tau$ [ns] & $B_c$ [kHz] \\
+    \midrule
+    LOS  (\texttt{los1})  & $4.66 \times 10^{8}$ & 402 & \phantom{0}79 & 2560 \\
+    NLOS (\texttt{nlos0}) & $5.58 \times 10^{7}$ & 365 & 290            &  703 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+A few things stand out from the table. The LOS total power is about $8\times$ higher than NLOS, which makes sense. Losing the direct path means significantly less received energy even when reflections are present.
+
+The RMS delay spread is $\sigma_\tau = 79$\,ns for LOS versus $290$\,ns for NLOS, a factor of roughly $3.7\times$. The LOS channel has most of its energy concentrated in one path so there is very little spread around the mean delay. The NLOS channel has energy arriving via many different reflected paths spanning several hundred nanoseconds, which inflates the delay spread substantially.
+
+The coherence bandwidth follows directly from the delay spread. With $B_c \approx 2.56$\,MHz for LOS, the channel is flat over roughly $2560/30 \approx 85$ consecutive subcarriers (at 30\,kHz spacing). For NLOS, $B_c \approx 703$\,kHz, meaning only about 23 subcarriers see a flat response before significant frequency selectivity sets in. So the NLOS channel is considerably more frequency-selective, meaning it would need a more capable equaliser or rely more heavily on OFDM's per-subcarrier flat-fading assumption.
+
+The mean delay is similar in both cases ($\approx 400$\,ns) because both measurements were made in the same area and the propagation distance to the base station is pretty much the same. It's really the delay spread, not the mean delay, that separates LOS from NLOS here.
+
+\end{document}
