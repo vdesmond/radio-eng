@@ -1,0 +1,39 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# LaTeX build artifacts
+*.aux
+*.log
+*.out
+*.fdb_latexmk
+*.fls
+*.synctex.gz
+*.synctex(busy)
+*.toc
+*.blg
+*.bbl
+
+# IDE
+.vscode/
+.idea/
+*.code-workspace
+.claude/
+.antigravitycli/
+
+# Python
+__pycache__/
+*.py[oc]
+.venv/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Large binary data (use Git LFS or store externally)
+*.raw
+*.ply
+
+# Build
+build/
+dist/
